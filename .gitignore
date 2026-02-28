@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+logs/
+*.log
+
+# Models (large binary files - download separately)
+models/*.pt
+models/*.engine
+models/*.onnx
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jetson / CUDA profiling
+*.nvvp
+*.nvtx
+nsys_report*
+
+# Temporary
+tmp/
+temp/

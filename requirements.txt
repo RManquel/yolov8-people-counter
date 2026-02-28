@@ -1,0 +1,35 @@
+# ============================================================
+# requirements.txt — JetPack 5.1.1 / ARM64 Jetson Orin NX
+# ============================================================
+# PyTorch is NOT listed here.
+# Install PyTorch from NVIDIA's official JetPack wheel:
+#   https://forums.developer.nvidia.com/t/pytorch-for-jetson/72048
+#
+# Example (JetPack 5.1.1 / CUDA 11.4):
+#   pip install torch-2.x.x+nv23.xx-cp38-cp38-linux_aarch64.whl
+# ============================================================
+
+# Core ML / Detection
+ultralytics>=8.0.0          # YOLOv8 + ByteTrack included
+
+# Numerical / array operations
+numpy>=1.23.0,<2.0.0
+
+# Configuration
+pyyaml>=6.0
+
+# Tracking fallback (SORT)
+filterpy>=1.4.5
+scipy>=1.9.0
+
+# Utilities
+tqdm>=4.65.0
+Pillow>=9.0.0
+
+# Optional: MQTT integration (enable in config.yaml)
+# paho-mqtt>=1.6.1
+
+# OpenCV — use Jetson's pre-installed version or build from source
+# DO NOT install via pip on Jetson (ARM64 pip wheels may lack CUDA support)
+# opencv-python is listed only as fallback for non-Jetson testing:
+# opencv-python>=4.7.0

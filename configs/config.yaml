@@ -1,0 +1,66 @@
+# ============================================================
+# People Counter - JetPack 5.1.1 / Jetson Orin NX 16GB
+# ============================================================
+
+video:
+  source: 0                        # 0=USB cam | "rtsp://..." | "/path/video.mp4"
+  width: 1280
+  height: 720
+  fps: 30
+
+model:
+  path: "models/yolov8n.pt"
+  confidence_threshold: 0.45
+  iou_threshold: 0.50
+  device: "cuda"
+  use_fp16: true                   # FP16 half precision for Jetson GPU
+  batch_size: 1                    # Keep at 1 for real-time streaming
+
+tracker:
+  type: "bytetrack"                # "bytetrack" | "sort"
+  max_age: 30                      # Frames before dropping lost track
+  min_hits: 3                      # Min detections before confirmed track
+  iou_threshold: 0.30
+  # ByteTrack specific
+  track_thresh: 0.50
+  track_buffer: 30
+  match_thresh: 0.80
+
+counter:
+  line_position: 0.5               # Fractional position (0.0-1.0) across frame
+  line_orientation: "horizontal"   # "horizontal" | "vertical"
+  crossing_margin: 5               # Pixel tolerance around line for cross detection
+  cooldown_frames: 10              # Frames before same ID can cross again
+
+alert:
+  threshold: 20000                 # NET count trigger level
+  normal_color: [0, 255, 0]        # BGR overlay color when normal
+  alert_color: [0, 0, 255]         # BGR overlay color when alert active
+  log_to_console: true
+  # Future integrations (set enabled: true to activate)
+  rest_api:
+    enabled: false
+    url: "http://localhost:8080/api/alert"
+  mqtt:
+    enabled: false
+    broker: "localhost"
+    port: 1883
+    topic: "people_counter/alert"
+  webhook:
+    enabled: false
+    url: "http://localhost:9000/webhook"
+
+overlay:
+  show_fps: true
+  show_ids: true
+  show_boxes: true
+  font_scale: 0.7
+  thickness: 2
+  line_color: [255, 255, 0]        # BGR yellow
+  line_thickness: 3
+
+logging:
+  level: "INFO"                    # DEBUG | INFO | WARNING | ERROR
+  log_file: "logs/people_counter.log"
+  max_bytes: 10485760              # 10 MB
+  backup_count: 5

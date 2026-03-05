@@ -40,3 +40,6 @@ nsys_report*
 # Temporary
 tmp/
 temp/
+
+# Torchvision
+torchvision/

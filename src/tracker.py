@@ -52,9 +52,13 @@ class ByteTrackWrapper:
             from ultralytics.trackers.byte_tracker import BYTETracker
 
             class _Args:
-                track_thresh = self.track_thresh
+                # Nombres que BYTETracker.update() espera en Ultralytics actual
+                track_high_thresh = self.track_thresh
+                track_low_thresh = max(0.1, self.track_thresh * 0.5)   # típico: mitad del high
+                new_track_thresh = self.track_thresh                   # umbral para crear nuevas tracks
                 track_buffer = self.track_buffer
                 match_thresh = self.match_thresh
+                fuse_score = True                                      # Ultralytics lo consulta si existe [1](https://forums.developer.nvidia.com/t/jetpack6-1-install-torchvision/310007)
                 mot20 = False
 
             self._tracker = BYTETracker(_Args(), frame_rate=30)
@@ -98,41 +102,54 @@ class ByteTrackWrapper:
             return self._update_sort(detections)
         return []
 
-    def _update_bytetrack(self, detections: np.ndarray,
-                           frame_shape: Tuple[int, int]) -> List[TrackedObject]:
-        """ByteTrack update path."""
-        from ultralytics.utils.ops import xywh2xyxy
+    def _update_bytetrack(self, detections: np.ndarray, frame_shape: Tuple[int, int]) -> List[TrackedObject]:
+        """
+        ByteTrack update path (Ultralytics current API).
+        detections: (N,5) -> [x1,y1,x2,y2,conf]
+        frame_shape: (H,W)
+        """
+        import torch
+        from ultralytics.engine.results import Boxes  # Boxes(data, orig_shape) [3](https://docs.ultralytics.com/reference/engine/results/)
 
-        if detections.shape[0] == 0:
-            # No detections - still update tracker to age/drop tracks
-            try:
-                self._tracker.update(np.empty((0, 5), dtype=np.float32), frame_shape, frame_shape)
-            except Exception:
-                pass
-            return []
+        H, W = frame_shape
 
-        # ByteTracker expects [x1,y1,x2,y2,score,class] format
-        dets_with_class = np.hstack([detections, np.zeros((len(detections), 1))])
+        # 1) Construye Boxes esperado por BYTETracker.update(): requiere .conf/.cls/.xyxy y slicing por máscara [1](https://github.com/ultralytics/ultralytics/blob/main/ultralytics/trackers/byte_tracker.py)[2](https://docs.ultralytics.com/reference/trackers/byte_tracker/)
+        if detections is None or len(detections) == 0:
+            empty = torch.zeros((0, 6), dtype=torch.float32)
+            boxes = Boxes(empty, (H, W))
+        else:
+            det = detections.astype(np.float32)
+            cls = np.zeros((det.shape[0], 1), dtype=np.float32)  # person=0
+            data = np.concatenate([det[:, :4], det[:, 4:5], cls], axis=1)  # [x1,y1,x2,y2,conf,cls]
+            data_t = torch.from_numpy(data)  # CPU tensor
+            boxes = Boxes(data_t, (H, W))
 
+        # 2) Llama la API actual: update(results, img=None, feats=None) [1](https://github.com/ultralytics/ultralytics/blob/main/ultralytics/trackers/byte_tracker.py)[2](https://docs.ultralytics.com/reference/trackers/byte_tracker/)
         try:
-            online_targets = self._tracker.update(dets_with_class, frame_shape, frame_shape)
+            tracks = self._tracker.update(boxes)  # returns np.ndarray of STrack.result [1](https://github.com/ultralytics/ultralytics/blob/main/ultralytics/trackers/byte_tracker.py)
         except Exception as exc:
             logger.error(f"[Tracker] ByteTrack update error: {exc}")
             return []
 
-        tracked = []
-        for t in online_targets:
-            tlwh = t.tlwh
-            if tlwh[2] < 5 or tlwh[3] < 5:  # Filter tiny boxes
+        # 3) tracks format: [x1,y1,x2,y2,track_id,score,cls,idx] (sin ángulo) [1](https://github.com/ultralytics/ultralytics/blob/main/ultralytics/trackers/byte_tracker.py)[2](https://docs.ultralytics.com/reference/trackers/byte_tracker/)
+        tracked: List[TrackedObject] = []
+        if tracks is None or len(tracks) == 0:
+            return tracked
+
+        for row in tracks:
+            # row: x1,y1,x2,y2,tid,score,cls,idx
+            x1, y1, x2, y2 = map(int, row[:4])
+            tid = int(row[4])
+            score = float(row[5])
+
+            # filtra cajas muy pequeñas
+            if (x2 - x1) < 5 or (y2 - y1) < 5:
                 continue
-            x1 = int(tlwh[0])
-            y1 = int(tlwh[1])
-            x2 = int(tlwh[0] + tlwh[2])
-            y2 = int(tlwh[1] + tlwh[3])
+
             obj = TrackedObject(
-                track_id=int(t.track_id),
+                track_id=tid,
                 bbox=(x1, y1, x2, y2),
-                confidence=float(t.score),
+                confidence=score,
             )
             obj.center_history.append(obj.center)
             tracked.append(obj)

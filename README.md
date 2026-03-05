@@ -1,3 +1,30 @@
+# Ejecutar contenedor
+
+sudo docker start -ai people-counter
+
+## Entrar a la carpeta
+
+cd /workspace/yolov8-people-counter/
+
+## Doble check
+
+python3 - <<'EOF'
+import torch, cv2
+from ultralytics import YOLO
+
+print("Torch:", torch.__version__)
+print("CUDA disponible:", torch.cuda.is_available())
+print("OpenCV:", cv2.__version__)
+print("YOLO OK")
+EOF
+
+## Ejecutar
+
+python3 main.py --config configs/config.yaml
+
+##
+jtop abre el monitor de recursos
+
 # People Counter — NVIDIA Jetson Orin NX
 
 Sistema profesional de **conteo bidireccional de personas** en tiempo real,  

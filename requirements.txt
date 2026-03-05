@@ -10,7 +10,7 @@
 # ============================================================
 
 # Core ML / Detection
-ultralytics>=8.0.0          # YOLOv8 + ByteTrack included
+# ultralytics>=8.0.0          # YOLOv8 + ByteTrack included
 
 # Numerical / array operations
 numpy>=1.23.0,<2.0.0
@@ -33,3 +33,6 @@ Pillow>=9.0.0
 # DO NOT install via pip on Jetson (ARM64 pip wheels may lack CUDA support)
 # opencv-python is listed only as fallback for non-Jetson testing:
 # opencv-python>=4.7.0
+
+#sudo docker pull nvcr.io/nvidia/l4t-pytorch:r35.2.1-pth2.0-py3
+#para instalar torch y torchvision compatibles

@@ -3,7 +3,7 @@
 # ============================================================
 
 video:
-  source: 0                        # 0=USB cam | "rtsp://..." | "/path/video.mp4"
+  source: "rtsp://vlc:30111986_@192.168.3.201:554/stream"                        # 0=USB cam | "rtsp://..." | "/path/video.mp4"
   width: 1280
   height: 720
   fps: 30
@@ -13,7 +13,7 @@ model:
   confidence_threshold: 0.45
   iou_threshold: 0.50
   device: "cuda"
-  use_fp16: true                   # FP16 half precision for Jetson GPU
+  use_fp16: false                   # FP16 half precision for Jetson GPU
   batch_size: 1                    # Keep at 1 for real-time streaming
 
 tracker:
